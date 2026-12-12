@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание 10 класса</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --bg: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text: #1F2937;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+            --active-bg: #EEF2FF;
+            --active-border: #818CF8;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .widget-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+
+        .widget-header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .widget-header h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .widget-header p {
+            margin: 5px 0 0;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .schedule-list {
+            padding: 10px;
+        }
+
+        .lesson-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .lesson-item:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Стили для текущего урока */
+        .lesson-item.active {
+            background-color: var(--active-bg);
+            border-color: var(--active-border);
+            box-shadow: 0 2px 5px rgba(79, 70, 229, 0.1);
+        }
+
+        /* Стили для прошедших уроков */
+        .lesson-item.passed {
+            opacity: 0.5;
+        }
+
+        .lesson-time {
+            display: flex;
+            flex-direction: column;
+            min-width: 85px;
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .lesson-number {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 30px;
+            text-align: center;
+            margin-right: 15px;
+        }
+
+        .lesson-details {
+            flex-grow: 1;
+        }
+
+        .lesson-subject {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 2px 0;
+        }
+
+        .lesson-room {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .lesson-item.active .lesson-subject {
+            color: var(--primary);
+        }
+        
+        .status-badge {
+            font-size: 11px;
+            background: var(--primary);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 8px;
+            vertical-align: middle;
+            display: none;
+        }
+
+        .lesson-item.active .status-badge {
+            display: inline-block;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="widget-container">
+    <div class="widget-header">
+        <h2>10 Класс</h2>
+        <p id="current-date">Загрузка...</p>
+    </div>
+    <div class="schedule-list" id="schedule-list">
+        <!-- Список будет сгенерирован через JS -->
+    </div>
+</div>
+
+<script>
+    // Данные из расписания (Предмет, Кабинет)
+    const scheduleData = [
+        { subject: "Разговоры о важном", room: "рус.яз" },
+        { subject: "Литература", room: "раз.речи" },
+        { subject: "Алгебра", room: "матем." },
+        { subject: "Биология", room: "биология" },
+        { subject: "Английский язык", room: "англ.яз" },
+        { subject: "География", room: "биология" },
+        { subject: "Обществознание", room: "история" }
+    ];
+
+    // Время звонков
+    const bellSchedule = [
+        { start: "08:30", end: "09:10" },
+        { start: "09:20", end: "10:00" },
+        { start: "10:10", end: "10:50" },
+        { start: "11:05", end: "11:45" },
+        { start: "12:00", end: "12:40" },
+        { start: "12:50", end: "13:30" },
+        { start: "13:35", end: "14:15" }
+    ];
+
+    // Текущая дата для шапки
+    const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('current-date').textContent = new Date().toLocaleDateString('ru-RU', dateOptions);
+
+    const listContainer = document.getElementById('schedule-list');
+
+    // Функция для парсинга времени в минуты
+    function timeToMinutes(timeStr) {
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        return hours * 60 + minutes;
+    }
+
+    function renderSchedule() {
+        const now = new Date();
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+        listContainer.innerHTML = ''; // Очищаем контейнер
+
+        scheduleData.forEach((lesson, index) => {
+            const bell = bellSchedule[index];
+            const startMinutes = timeToMinutes(bell.start);
+            const endMinutes = timeToMinutes(bell.end);
+
+            // Определяем статус урока
+            let statusClass = '';
+            let statusText = '';
+
+            if (currentMinutes >= startMinutes && currentMinutes <= endMinutes) {
+                statusClass = 'active';
+                statusText = 'Идет сейчас';
+            } else if (currentMinutes > endMinutes) {
+                statusClass = 'passed';
+            }
+
+            // Создаем элемент
+            const item = document.createElement('div');
+            item.className = `lesson-item ${statusClass}`;
+
+            item.innerHTML = `
+                <div class="lesson-number">${index + 1}</div>
+                <div class="lesson-time">
+                    <span>${bell.start}</span>
+                    <span>${bell.end}</span>
+                </div>
+                <div class="lesson-details">
+                    <p class="lesson-subject">
+                        ${lesson.subject} 
+                        <span class="status-badge">${statusText}</span>
+                    </p>
+                    <p class="lesson-room">Каб: ${lesson.room}</p>
+                </div>
+            `;
+
+            listContainer.appendChild(item);
+        });
+    }
+
+    // Первичная отрисовка
+    renderSchedule();
+
+    // Обновление каждую минуту
+    setInterval(renderSchedule, 60000);
+</script>
+
+</body>
+</html>
